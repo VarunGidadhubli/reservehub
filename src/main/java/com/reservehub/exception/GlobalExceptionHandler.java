@@ -30,4 +30,12 @@ public class GlobalExceptionHandler {
 						"Duplicate record exists or the requests has duplicate data", exception.getMessage(),
 						LocalDateTime.now()));
 	}
+	
+	@ExceptionHandler(InvalidDetailsException.class)
+	public ResponseEntity<ApiErrorResponse> handleInvalidDetailsException(InvalidDetailsException exception) {
+		return ResponseEntity.status(HttpStatus.CONFLICT)
+				.body(new ApiErrorResponse(HttpStatus.BAD_REQUEST.value(),
+						"Invalid details provided", exception.getMessage(),
+						LocalDateTime.now()));
+	}
 }
