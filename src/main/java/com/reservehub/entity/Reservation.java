@@ -81,10 +81,10 @@ public class Reservation {
     @JoinColumn(name = "updated_by", nullable = false)
     private Users updatedBy;
 
-    @Column(name = "created_date")
+    @Column(name = "created_date", insertable = false, updatable = false)
     private LocalDateTime createdDate;
 
-    @Column(name = "updated_date")
+    @Column(name = "updated_date", insertable = false, updatable = false)
     private LocalDateTime updatedDate;
     
     public Reservation() {

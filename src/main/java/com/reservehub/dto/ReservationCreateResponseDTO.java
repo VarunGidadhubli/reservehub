@@ -12,8 +12,6 @@ public class ReservationCreateResponseDTO {
 
 	private Integer roomId;
 
-	private String roomName;
-
 	private Integer userId;
 
 	private LocalDateTime startTime;
@@ -26,12 +24,11 @@ public class ReservationCreateResponseDTO {
 
 	}
 
-	public ReservationCreateResponseDTO(Integer reservationId, Integer organizationId, Integer roomId, String roomName,
-			Integer userId, LocalDateTime startTime, LocalDateTime endTime, ReservationStatus status) {
+	public ReservationCreateResponseDTO(Integer reservationId, Integer organizationId, Integer roomId, Integer userId,
+			LocalDateTime startTime, LocalDateTime endTime, ReservationStatus status) {
 		this.reservationId = reservationId;
 		this.organizationId = organizationId;
 		this.roomId = roomId;
-		this.roomName = roomName;
 		this.userId = userId;
 		this.startTime = startTime;
 		this.endTime = endTime;
@@ -60,14 +57,6 @@ public class ReservationCreateResponseDTO {
 
 	public void setRoomId(Integer roomId) {
 		this.roomId = roomId;
-	}
-
-	public String getRoomName() {
-		return roomName;
-	}
-
-	public void setRoomName(String roomName) {
-		this.roomName = roomName;
 	}
 
 	public Integer getUserId() {
