@@ -7,6 +7,9 @@ import jakarta.validation.constraints.NotNull;
 public class ReservationCreateRequestDTO {
 
 	@NotNull
+	private Integer organizationId;
+
+	@NotNull
 	private Integer roomId;
 
 	@NotNull
@@ -19,7 +22,9 @@ public class ReservationCreateRequestDTO {
 
 	}
 
-	public ReservationCreateRequestDTO(Integer roomId, LocalDateTime startTime, LocalDateTime endTime) {
+	public ReservationCreateRequestDTO(Integer organizationId, Integer roomId, LocalDateTime startTime,
+			LocalDateTime endTime) {
+		this.organizationId = organizationId;
 		this.roomId = roomId;
 		this.startTime = startTime;
 		this.endTime = endTime;
@@ -47,6 +52,14 @@ public class ReservationCreateRequestDTO {
 
 	public void setEndTime(LocalDateTime endTime) {
 		this.endTime = endTime;
+	}
+
+	public Integer getOrganizationId() {
+		return organizationId;
+	}
+
+	public void setOrganizationId(Integer organizationId) {
+		this.organizationId = organizationId;
 	}
 
 }
