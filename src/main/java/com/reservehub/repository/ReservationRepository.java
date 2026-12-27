@@ -11,16 +11,18 @@ import com.reservehub.entity.Reservation;
 @Repository
 public interface ReservationRepository extends JpaRepository<Reservation, Integer> {
 
-	@Query("""
-		    SELECT COUNT(r) > 0
-		    FROM Reservation r
-		    WHERE r.room.id = :roomId
-		      AND r.organization.id = :organizationId
-		      AND r.startTime < :endTime
-		      AND r.endTime > :startTime
-		      AND (r.status = 'CONFIRMED'
-		           OR (r.status = 'PENDING' AND r.expiresAt > :now))
-		""")
+	@Query(value = """
+		    SELECT COUNT(*) > 0
+		    FROM reservations
+		    WHERE room_id = :roomId
+		      AND organization_id = :organizationId
+		      AND start_time < :endTime
+		      AND end_time > :startTime
+		      AND (
+		          status = 'CONFIRMED'
+		          OR (status = 'PENDING' AND expires_at > :now)
+		      )
+		    """, nativeQuery = true)
 		boolean existsOverlappingReservation(
 		    Integer roomId,
 		    Integer organizationId,
