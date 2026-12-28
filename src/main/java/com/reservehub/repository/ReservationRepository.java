@@ -1,12 +1,17 @@
 package com.reservehub.repository;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.reservehub.entity.Reservation;
+
+import jakarta.persistence.LockModeType;
 
 @Repository
 public interface ReservationRepository extends JpaRepository<Reservation, Integer> {
@@ -30,4 +35,17 @@ public interface ReservationRepository extends JpaRepository<Reservation, Intege
 		    LocalDateTime endTime,
 		    LocalDateTime now
 		);
+	
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query(value = """
+	    SELECT *
+	    FROM reservations
+	    WHERE id = :reservationId
+	      AND organization_id = :organizationId
+	    FOR UPDATE
+	    """, nativeQuery = true)
+	Optional<Reservation> findByIdAndOrganizationIdForUpdate(
+	    @Param("reservationId") Integer reservationId,
+	    @Param("organizationId") Integer organizationId
+	);
 }

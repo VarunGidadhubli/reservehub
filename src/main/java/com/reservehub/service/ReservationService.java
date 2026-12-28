@@ -8,11 +8,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.reservehub.dto.ReservationCreateRequestDTO;
 import com.reservehub.dto.ReservationCreateResponseDTO;
+import com.reservehub.dto.ReservationUpdateRequestDTO;
 import com.reservehub.entity.Organization;
 import com.reservehub.entity.Reservation;
 import com.reservehub.entity.Room;
 import com.reservehub.entity.Users;
 import com.reservehub.enums.ReservationStatus;
+import com.reservehub.enums.RoleEnum;
 import com.reservehub.exception.DuplicateRecordException;
 import com.reservehub.exception.InvalidDetailsException;
 import com.reservehub.exception.RecordNotFoundException;
@@ -21,6 +23,7 @@ import com.reservehub.repository.ReservationRepository;
 import com.reservehub.repository.RoomRepository;
 import com.reservehub.repository.UserRepository;
 import com.reservehub.security.CurrentUserService;
+import com.reservehub.security.UserPrincipal;
 
 @Service
 public class ReservationService {
@@ -48,21 +51,22 @@ public class ReservationService {
 		Users currentUser = userRepository.findById(currentUserId)
 				.orElseThrow(() -> new RecordNotFoundException("Current user not found"));
 
-		if (!currentUserService.getCurrentOrganizationId()
-		        .equals(reservationCreateRequestDTO.getOrganizationId())) {
-		    throw new InvalidDetailsException("User does not belong to the requested organization");
+		if (!currentUserService.getCurrentOrganizationId().equals(reservationCreateRequestDTO.getOrganizationId())) {
+			throw new InvalidDetailsException("User does not belong to the requested organization");
 		}
 
 		Organization organization = organizationRepository.findById(reservationCreateRequestDTO.getOrganizationId())
 				.orElseThrow(() -> new RecordNotFoundException("Organization not found"));
 
-		Room room = roomRepository.findByIdAndOrganizationIdForUpdate(reservationCreateRequestDTO.getRoomId(),reservationCreateRequestDTO.getOrganizationId())
-			        .orElseThrow(() -> new RecordNotFoundException("Room not found"));
-		
+		Room room = roomRepository
+				.findByIdAndOrganizationIdForUpdate(reservationCreateRequestDTO.getRoomId(),
+						reservationCreateRequestDTO.getOrganizationId())
+				.orElseThrow(() -> new RecordNotFoundException("Room not found"));
+
 		if (!reservationCreateRequestDTO.getEndTime().isAfter(reservationCreateRequestDTO.getStartTime())) {
-		    throw new InvalidDetailsException("End time must be after start time");
+			throw new InvalidDetailsException("End time must be after start time");
 		}
-		
+
 		LocalDateTime now = LocalDateTime.now();
 
 		// Handle conflict for an existing reservation
@@ -87,5 +91,82 @@ public class ReservationService {
 		return new ReservationCreateResponseDTO(savedReservation.getId(), savedReservation.getOrganization().getId(),
 				savedReservation.getRoom().getId(), currentUserId, savedReservation.getStartTime(),
 				savedReservation.getEndTime(), savedReservation.getStatus());
+	}
+
+	@Transactional
+	public ReservationCreateResponseDTO updateReservation(ReservationUpdateRequestDTO requestDTO) {
+
+		UserPrincipal currentUser = currentUserService.getCurrentUser();
+
+		Integer organizationId = currentUser.organizationId();
+
+		if (requestDTO.getStatus() != ReservationStatus.CONFIRMED
+				&& requestDTO.getStatus() != ReservationStatus.REJECTED) {
+			throw new InvalidDetailsException("Reservation can only be confirmed or rejected");
+		}
+
+		Reservation reservation = reservationRepository
+				.findByIdAndOrganizationIdForUpdate(requestDTO.getReservationId(), organizationId)
+				.orElseThrow(() -> new RecordNotFoundException("Reservation not found"));
+
+		Users user = userRepository.findById(currentUser.userId())
+				.orElseThrow(() -> new RecordNotFoundException("Current user not found"));
+
+		if (user.getRole() != RoleEnum.ORG_ADMIN) {
+			throw new InvalidDetailsException("Only Organization Admin can review reservations");
+		}
+
+		if (reservation.getStatus() != ReservationStatus.PENDING) {
+			throw new InvalidDetailsException("Only pending reservations can be updated");
+		}
+
+		LocalDateTime now = LocalDateTime.now();
+
+		if (!reservation.getExpiresAt().isAfter(now)) {
+			reservation.setStatus(ReservationStatus.EXPIRED);
+			reservationRepository.save(reservation);
+
+			return mapToResponseDTO(reservation);
+		}
+
+		reservation.setStatus(requestDTO.getStatus());
+		Reservation updatedReservation = reservationRepository.save(reservation);
+
+		return mapToResponseDTO(updatedReservation);
+	}
+
+	@Transactional
+	public ReservationCreateResponseDTO cancelReservation(Integer reservationId) {
+
+		UserPrincipal currentUser = currentUserService.getCurrentUser();
+
+		Integer currentUserId = currentUser.userId();
+		Integer organizationId = currentUser.organizationId();
+
+		Reservation reservation = reservationRepository
+				.findByIdAndOrganizationIdForUpdate(reservationId, organizationId)
+				.orElseThrow(() -> new RecordNotFoundException("Reservation not found"));
+
+		if (!reservation.getUser().getId().equals(currentUserId)) {
+			throw new InvalidDetailsException("You can only cancel your own reservations");
+		}
+
+		if (reservation.getStatus() != ReservationStatus.PENDING
+				&& reservation.getStatus() != ReservationStatus.CONFIRMED) {
+			throw new InvalidDetailsException("Only pending or confirmed reservations can be cancelled");
+		}
+
+		reservation.setStatus(ReservationStatus.CANCELLED);
+
+		Reservation cancelledReservation = reservationRepository.save(reservation);
+
+		return mapToResponseDTO(cancelledReservation);
+	}
+
+	private ReservationCreateResponseDTO mapToResponseDTO(Reservation reservation) {
+
+		return new ReservationCreateResponseDTO(reservation.getId(), reservation.getOrganization().getId(),
+				reservation.getRoom().getId(), reservation.getUser().getId(), reservation.getStartTime(),
+				reservation.getEndTime(), reservation.getStatus());
 	}
 }
