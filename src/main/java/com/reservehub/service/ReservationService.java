@@ -136,7 +136,7 @@ public class ReservationService {
 	}
 
 	@Transactional
-	public ReservationCreateResponseDTO cancelReservation(Integer reservationId) {
+	public String cancelReservation(Integer reservationId) {
 
 		UserPrincipal currentUser = currentUserService.getCurrentUser();
 
@@ -160,7 +160,11 @@ public class ReservationService {
 
 		Reservation cancelledReservation = reservationRepository.save(reservation);
 
-		return mapToResponseDTO(cancelledReservation);
+		if (cancelledReservation.getStatus().equals(ReservationStatus.CANCELLED))
+			return "Cancelled successfully";
+		else
+			return "Failed cancellation";
+
 	}
 
 	private ReservationCreateResponseDTO mapToResponseDTO(Reservation reservation) {
