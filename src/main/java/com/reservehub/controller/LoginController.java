@@ -37,4 +37,9 @@ public class LoginController {
 
 		return loginResponse;
 	}
+
+	@PostMapping("/logout")
+	public void logout(@Valid @RequestBody RefreshTokenRequestDTO requestDTO) {
+		loginService.logout(requestDTO.getRefreshToken());
+	}
 }

@@ -78,6 +78,19 @@ public class RefreshTokenService {
 		return new RefreshTokenRotationResult(user, newRefreshToken);
 	}
 
+	@Transactional
+	public void revokeRefreshToken(String rawToken) {
+
+		String tokenHash = hashToken(rawToken);
+
+		RefreshToken refreshToken = refreshTokenRepository.findByToken(tokenHash)
+				.orElseThrow(() -> new BadCredentialsException("Invalid refresh token"));
+
+		refreshToken.setRevoked(true);
+
+		refreshTokenRepository.save(refreshToken);
+	}
+
 	private String hashToken(String token) {
 
 		try {

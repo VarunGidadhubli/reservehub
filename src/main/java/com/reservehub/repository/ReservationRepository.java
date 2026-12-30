@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -48,4 +49,13 @@ public interface ReservationRepository extends JpaRepository<Reservation, Intege
 	    @Param("reservationId") Integer reservationId,
 	    @Param("organizationId") Integer organizationId
 	);
+	
+	@Modifying
+	@Query(value = """
+	        UPDATE reservations
+	        SET status = 'EXPIRED'
+	        WHERE status = 'PENDING'
+	          AND expires_at <= :now
+	        """, nativeQuery = true)
+	int expirePendingReservations(@Param("now") LocalDateTime now);
 }

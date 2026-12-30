@@ -59,5 +59,10 @@ public class LoginService {
 		// Return both new tokens
 		return new LoginResponseDTO(accessToken, result.refreshToken(), "Bearer");
 	}
+	
+	@Transactional
+	public void logout(String rawToken) {
+	    refreshTokenService.revokeRefreshToken(rawToken);
+	}
 
 }
