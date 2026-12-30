@@ -2,6 +2,7 @@ package com.reservehub.service;
 
 import java.time.LocalDateTime;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,6 +16,7 @@ import com.reservehub.entity.Room;
 import com.reservehub.entity.Users;
 import com.reservehub.enums.ReservationStatus;
 import com.reservehub.enums.RoleEnum;
+import com.reservehub.event.ReservationCreatedEvent;
 import com.reservehub.exception.DuplicateRecordException;
 import com.reservehub.exception.InvalidDetailsException;
 import com.reservehub.exception.RecordNotFoundException;
@@ -33,15 +35,17 @@ public class ReservationService {
 	private final RoomRepository roomRepository;
 	private final UserRepository userRepository;
 	private final OrganizationRepository organizationRepository;
+	private final ApplicationEventPublisher eventPublisher;
 
 	public ReservationService(ReservationRepository reservationRepository, CurrentUserService currentUserService,
-			RoomRepository roomRepository, UserRepository userRepository,
-			OrganizationRepository organizationRepository) {
+			RoomRepository roomRepository, UserRepository userRepository, OrganizationRepository organizationRepository,
+			ApplicationEventPublisher eventPublisher) {
 		this.reservationRepository = reservationRepository;
 		this.currentUserService = currentUserService;
 		this.roomRepository = roomRepository;
 		this.userRepository = userRepository;
 		this.organizationRepository = organizationRepository;
+		this.eventPublisher = eventPublisher;
 	}
 
 	@Transactional(isolation = Isolation.READ_COMMITTED)
@@ -87,6 +91,8 @@ public class ReservationService {
 		reservation.setStatus(ReservationStatus.PENDING);
 		reservation.setExpiresAt(now.plusMinutes(5));
 		Reservation savedReservation = reservationRepository.save(reservation);
+		
+		eventPublisher.publishEvent(new ReservationCreatedEvent(savedReservation.getId()));
 
 		return new ReservationCreateResponseDTO(savedReservation.getId(), savedReservation.getOrganization().getId(),
 				savedReservation.getRoom().getId(), currentUserId, savedReservation.getStartTime(),
